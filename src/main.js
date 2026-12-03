@@ -1,4 +1,4 @@
-import { API_KEY, API_KEY_TOKEN } from "./secrets.mjs";
+import { API_KEY_TOKEN } from "./secrets.mjs";
 import * as Node from "./nodes.js";
 
 const api = axios.create({
