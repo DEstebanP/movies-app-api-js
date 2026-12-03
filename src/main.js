@@ -66,7 +66,7 @@ async function getGenres(genres, apiUrl) {
         
         categoryCard.addEventListener('click', () => {
             const [_ , mediaType] = location.hash.split('=')
-            location.hash = `#category=${genre.id}-${genre.name}-${mediaType}`;
+            location.hash = `#category=${mediaType}/${genre.id}/${encodeURIComponent(genreName)}`;
         })
 
         observer.observe(cardImg)
@@ -121,7 +121,8 @@ function appendMovies(container, movies, {related = false, popular = false, clea
 
         const movieYear = document.createElement('p');
         movieYear.classList.add('film-year');
-        movieYear.innerText = 2023;
+        const releaseDate = movie.release_date || movie.first_air_date;
+        movieYear.innerText = releaseDate ? releaseDate.substring(0, 4) : '';
         
         const movieRate = document.createElement('p');
         movieRate.classList.add('film-rate');
@@ -147,7 +148,7 @@ function appendMovies(container, movies, {related = false, popular = false, clea
         }
         observer.observe(movieImg);
         const { title, movieMediaType } = identifyMediaType(movie);
-        movieContainer.addEventListener('click', () => location.hash = `#movie=${movie.id}-${title}-${movieMediaType}`)
+        movieContainer.addEventListener('click', () => location.hash = `#movie=${movieMediaType}/${movie.id}`)
         container.appendChild(movieContainer);
     });
 }
@@ -170,15 +171,9 @@ function isTrendsPreview(container, movies) {
 
 
 function identifyMediaType(movie) {
-    let movieMediaType;
-    let title;
-    if (movie.first_air_date) {
-        movieMediaType = 'tv';
-        title = movie.name;
-    } else {
-        movieMediaType = 'movie';
-        title = movie.title;
-    }
+    const isTv = movie.media_type ? movie.media_type === 'tv' : Boolean(movie.first_air_date);
+    const movieMediaType = isTv ? 'tv' : 'movie';
+    const title = isTv ? movie.name : movie.title;
     return { title, movieMediaType };
 }
 
@@ -225,7 +220,7 @@ async function getMovieHome() {
     Node.homeImg.src = 'https://image.tmdb.org/t/p/' + imgWidth + movieHome.backdrop_path;
     Node.homeImgTitle.innerText = movieHome.media_type == 'tv' ? movieHome.name : movieHome.title ;
     const { title, movieMediaType }= identifyMediaType(movieHome);
-    Node.homeSectionImg.addEventListener('click', () => location.hash = `#movie=${movieHome.id}-${title}-${movieMediaType}`)
+    Node.homeSectionImg.addEventListener('click', () => location.hash = `#movie=${movieMediaType}/${movieHome.id}`)
     //Image of the explore section
     const movieExplore = await getRandomMovieOrSeries();
     Node.homeExploreImg.src = 'https://image.tmdb.org/t/p/' + imgWidth + movieExplore.backdrop_path;
@@ -290,17 +285,17 @@ async function getCastSectionTrailer(id, media_type) {
         while (Node.sectionTrailerCast.firstChild) {
             Node.sectionTrailerCast.removeChild(Node.sectionTrailerCast.firstChild);
         }
-        const firstSixElementsCast = cast.slice(0,6);
-        for (let i = 0; i <= firstSixElementsCast.length; i++) {
+        const firstSixElementsCast = cast.slice(0, 6);
+        for (const actor of firstSixElementsCast) {
             const actorImg = document.createElement('img');
             actorImg.classList.add('actor-img');
-            actorImg.setAttribute('data-src', `${imageUrl}${cast[i].profile_path}`);
-            
+            const imgSrc = actor.profile_path ? `${imageUrl}${actor.profile_path}` : '../assets/missing-photo.png';
+            actorImg.setAttribute('data-src', imgSrc);
+            actorImg.setAttribute('alt', actor.name);
+
             observer.observe(actorImg)
             Node.sectionTrailerCast.appendChild(actorImg);
         }
-        return
-        console.log('render');
     } catch (err) {
         console.error(err);
     }

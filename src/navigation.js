@@ -5,20 +5,18 @@ import * as Node from "./nodes.js";
 window.addEventListener('DOMContentLoaded', navigator, false);
 window.addEventListener('hashchange', navigator, false);
 Node.headerLogo.addEventListener('click', () => location.hash = "#home");
-//change
+// Track in-app navigations: in a hash-based SPA document.referrer never changes,
+// so we count hashchange events to know if there is somewhere to go back to.
+let internalNavigations = 0;
+window.addEventListener('hashchange', () => internalNavigations++);
 Node.arrowBack.forEach(arrow => {
     arrow.addEventListener('click', () => {
-        // Get the URL of the previous page
-        const previousUrl = document.referrer;
-
-    // Check if the previous URL belongs to the same application
-        if (previousUrl.includes(location.hostname)) {
-        // If it does, go back to the previous URL
+        if (internalNavigations > 0) {
+            internalNavigations--;
             history.back();
         } else {
-        // If it doesn't belong to the same application, redirect to the application's home
-            window.location.href = '#home'; // Replace '/' with the URL of your home page
-    }
+            location.hash = '#home';
+        }
         Node.searchInputExplore.value = '';
     });
 })
@@ -34,7 +32,7 @@ Node.trailerIcon.addEventListener('click', () => {
 });
 Node.filmDetailTrailer.addEventListener('click', () => {
     const [_, search] = location.hash.split('=');
-    const [id, title, media_type] = search.split('-');
+    const [media_type, id] = search.split('/');
     getMovieTrailer(id, media_type);
     Node.trailerPlayer.classList.remove('inactive');
 })
@@ -75,24 +73,29 @@ infiniteScrollObserver.observe(Node.infiniteScrollRef);
 let infiniteScrollPage = 1;
 let infiniteScrollFunction;
 let maxPages;
-function isNotMaxPage() {
-    infiniteScrollPage++
-    maxPages.then(maxPage => {
-        const isNotMaxPage = infiniteScrollPage <= maxPage;
-        if (isNotMaxPage) {
-            loadMoreContent();
-        }
-    })
-}
-function loadMoreContent() {
-        console.log('hola');
-        const fun = infiniteScrollFunction[0]
-        const param = infiniteScrollFunction[1]
+let isLoadingMore = false;
+async function isNotMaxPage() {
+    if (isLoadingMore || !infiniteScrollFunction || !maxPages) return;
+    isLoadingMore = true;
+    const maxPage = await maxPages;
+    if (!maxPage || infiniteScrollPage >= maxPage) {
+        isLoadingMore = false;
+        return;
+    }
+
+    infiniteScrollPage++;
+    const [fun, param] = infiniteScrollFunction;
+    try {
         if (param) {
-            fun(param, {page: infiniteScrollPage})
+            await fun(param, {page: infiniteScrollPage});
         } else {
-            fun({page: infiniteScrollPage})
+            await fun({page: infiniteScrollPage});
         }
+    } catch (err) {
+        console.error(err);
+    } finally {
+        isLoadingMore = false;
+    }
 }
 //
 function smoothScroll() {
@@ -174,8 +177,8 @@ function categoryPage() {
     Node.movieDetailImg.style.backgroundImage = '';
     
     const [_, contentDescription] = location.hash.split('=');
-    const [genreId, genreName, media_type] = contentDescription.split('-');
-    Node.exploreSubtitle.innerText = decodeURI(genreName);
+    const [media_type, genreId, genreName] = contentDescription.split('/');
+    Node.exploreSubtitle.innerText = decodeURIComponent(genreName);
     if (media_type == 'movies') {
         maxPages = getMoviesByCategory(genreId)
         infiniteScrollFunction = [getMoviesByCategory, genreId]
@@ -235,7 +238,7 @@ function movieDetailsPage() {
     Node.header.style.backgroundColor = '#090911';
 
     const [_, movieData] = location.hash.split('=');
-    const [id, movieName, media_type] = movieData.split('-');
+    const [media_type, id] = movieData.split('/');
     media_type == 'movie' ? getMovieById(id) : getSerieById(id);
     
 }
