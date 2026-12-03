@@ -38,10 +38,11 @@ jobs:
 
       - name: Assemble deploy artifact
         run: |
-          mkdir -p dist
+          mkdir -p dist/node_modules/axios/dist dist/node_modules/normalize.css
           cp index.html dist/
           cp -r src styles assets dist/
-          cp -r node_modules dist/
+          cp node_modules/axios/dist/axios.min.js dist/node_modules/axios/dist/
+          cp node_modules/normalize.css/normalize.css dist/node_modules/normalize.css/
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
