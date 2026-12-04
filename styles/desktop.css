@@ -1,18 +1,23 @@
 .header {
-    height: 100px;
+    height: 64px;
 }
 .header__appLogo {
-    width: 90px;
+    width: 56px;
 }
 .header__right {
-    width: 200px;
+    width: 150px;
 }
 .header__right img{
-    width: 32px;
+    width: 22px;
+}
+.filmDetail > .arrow-back {
+    top: 84px;
+    left: 24px;
+    width: 22px;
 }
 
 .section-image {
-    height: 500px;
+    height: 65vh;
 }
 .section-image__film-title {
     font-size: 8rem;

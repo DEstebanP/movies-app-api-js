@@ -35,7 +35,7 @@
             <img class="searchResults__back arrow-back" src="./assets/chevron-left-solid.svg" alt="">
             <form class="searchForm searchForm--explore">
                 <input id="searchInputExplore" class="searchForm__input searchForm__input--explore " type="text" placeholder="Search">
-                <button type="button" id="searchBtn" class="searchForm__btn searchForm__btn--explore">
+                <button type="submit" id="searchBtn" class="searchForm__btn searchForm__btn--explore">
                     <img class="searchForm__logo logo" src="./assets/search.svg" alt="search"></button>
             </form>
             <div class="searchResults__title">
@@ -48,7 +48,7 @@
         <section class="section-trending">
             <div class="section-trending__div">
                 <h2 class="section-trending__title">Trending</h2>
-                <button id="trendsBtn" class="section-trending__btn">See More</button>
+                <button class="section-trending__btn">See More</button>
             </div>
             <article id="trendingFilmList" class="section-trending__filmList">
                 <div class="loading__film">
@@ -89,7 +89,7 @@
                 </div> -->
             </article>
             <div class="infinite-scroll-ref"></div>
-            <button id="trendsBtn" class="section-trending__btn section-trending__btn--desktop">See More</button>
+            <button class="section-trending__btn section-trending__btn--desktop">See More</button>
         </section>
 
         <section class="section-trailer inactive">
@@ -134,7 +134,8 @@
         </section>
         
         <section class="filmDetail inactive">
-                <article class="filmDetail__img"><img class="searchResults__back arrow-back" src="./assets/chevron-left-solid.svg" alt=""></article>
+                <img class="searchResults__back arrow-back" src="./assets/chevron-left-solid.svg" alt="">
+                <article class="filmDetail__img"></article>
                 <article class="filmDetail__container">
                     
                         <h2 class="filmDetail__title"></h2>

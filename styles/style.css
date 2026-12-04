@@ -25,7 +25,7 @@ h1, h2, h3, p {
 
 /* generics styles */
 .logo {
-    width: 23px;
+    width: 19px;
     cursor: pointer;
 }
 
@@ -37,7 +37,8 @@ h1, h2, h3, p {
     top: 0;
     padding: 0 20px;
     width: 100%;
-    height: 70px;
+    height: 56px;
+    transition: transform 0.3s ease;
     z-index: 1;
 }
 .header__right {
@@ -46,7 +47,7 @@ h1, h2, h3, p {
     justify-content: space-around;
 }
 .header__appLogo {
-    width: 60px;
+    width: 44px;
     cursor: pointer;
 }
 .searchForm__input {
@@ -199,6 +200,7 @@ h1, h2, h3, p {
 .section-trailer__content {
     width: 85%;
     margin: 0 auto;
+    cursor: pointer;
 }
 .section-trailer__text {
     font-size: 1.4rem;
@@ -381,7 +383,7 @@ h1, h2, h3, p {
 }
 .filmDetail__img {
     position: fixed;
-    top: 70px;
+    top: 56px;
     width: 100%;
     height: 480px;
     background: linear-gradient(180deg, rgba(0, 0, 0, 0.5) 19.27%, rgba(0, 0, 0, 0) 29.17%), url('');
@@ -390,8 +392,12 @@ h1, h2, h3, p {
     background-repeat: no-repeat;
     z-index: -1;
 }
-.filmDetail__img .arrow-back {
-    margin: 26px 0 0 16px;
+.filmDetail > .arrow-back {
+    position: fixed;
+    top: 70px;
+    left: 16px;
+    z-index: 10;
+    cursor: pointer;
 }
 .filmDetail__container {
     position: absolute;
@@ -425,6 +431,13 @@ h1, h2, h3, p {
 .filmDetail__info :nth-child(3) {
     display: block;
     margin-top: 6px;
+}
+.filmDetail__info span.filmDetail__genre {
+    margin-right: 0;
+    cursor: pointer;
+}
+.filmDetail__info span.filmDetail__genre:hover {
+    color: var(--secondary-color);
 }
 .filmDetail__trailer {
     display: flex;
@@ -554,5 +567,8 @@ h1, h2, h3, p {
 
 /* Navigation */
 .inactive {
-    display: none;
+    display: none !important;
+}
+.header--hidden {
+    transform: translateY(-100%);
 }

@@ -21,25 +21,23 @@ function handleIntersect(entries, observer) {
         }
     })
 }
-const moviesId = [];
-async function getGenres(genres, apiUrl) {
-    moviesId.splice(0);
+async function getGenres(genres, apiUrl, mediaType) {
+    const responses = await Promise.all(genres.map(genre => api.get(`${apiUrl}${genre.id}`)));
+    // El usuario pudo cambiar de vista o de toggle mientras cargaba: solo renderizar si el hash sigue correspondiendo
+    if (location.hash !== `#explore=${mediaType}`) return;
+
     while (Node.categoriesCards.firstChild) {
         Node.categoriesCards.removeChild(Node.categoriesCards.firstChild);
     }
-    for (const genre of genres) {
-        const {data} = await api.get(`${apiUrl}${genre.id}`);
-        let categoryImg;
-        for (let i = 0; i < data.results.length; i++) {
-            const apiMovie = data.results[i];
-            const isRepeated = moviesId.some(movie => {
-                return apiMovie.id == movie.id;
-            });
-            if (!isRepeated) {
-                moviesId.push(apiMovie);
-                categoryImg = apiMovie.poster_path;
-            }
-        }
+    const usedMovieIds = new Set();
+
+    responses.forEach(({data}, index) => {
+        const genre = genres[index];
+        const movieWithPoster = data.results.find(movie => movie.poster_path && !usedMovieIds.has(movie.id))
+            || data.results.find(movie => movie.poster_path);
+        if (movieWithPoster) usedMovieIds.add(movieWithPoster.id);
+        const categoryImg = movieWithPoster ? movieWithPoster.poster_path : null;
+
         const categoryCard = document.createElement('div');
         categoryCard.classList.add('categoryCard');
 
@@ -51,29 +49,32 @@ async function getGenres(genres, apiUrl) {
         } else {
             imgWidth = 'w500'
         }
-        
+
         const cardImg = document.createElement('img');
         cardImg.classList.add('categoryCard__img');
-        cardImg.setAttribute('data-src','https://image.tmdb.org/t/p/' + imgWidth + categoryImg);
-        if (!categoryImg) cardImg.src = "../assets/missing-photo.png";
+        if (categoryImg) {
+            cardImg.setAttribute('data-src','https://image.tmdb.org/t/p/' + imgWidth + categoryImg);
+        } else {
+            cardImg.src = "../assets/missing-photo.png";
+        }
         cardImg.setAttribute('alt', genre.name);
-        
+
         const cardTitle = document.createElement('h2');
         cardTitle.classList.add('categoryCard__title');
         cardTitle.innerText = genre.name;
 
         categoryCard.append(cardImg, cardTitle);
-        
+
         categoryCard.addEventListener('click', () => {
             const [_ , mediaType] = location.hash.split('=')
-            location.hash = `#category=${mediaType}/${genre.id}/${encodeURIComponent(genreName)}`;
+            location.hash = `#category=${mediaType}/${genre.id}/${encodeURIComponent(genre.name)}`;
         })
 
         observer.observe(cardImg)
         Node.categoriesCards.appendChild(categoryCard);
-    }
-    
+    });
 }
+
 function appendMovies(container, movies, {related = false, popular = false, clean = true} = {}) {
     if (clean) {
         while (container.firstChild) {
@@ -101,7 +102,6 @@ function appendMovies(container, movies, {related = false, popular = false, clea
         if (movie.poster_path) {
             movieImg.setAttribute("data-src", 'https://image.tmdb.org/t/p/' + imgWidth + movie.poster_path);
         } else {
-            console.log(movie);
             movieImg.setAttribute('data-src', '../assets/missing-photo.png')
             const movieTitleImg = document.createElement('span');
             movieTitleImg.innerText = movie.name;
@@ -249,10 +249,13 @@ async function getMovieSectionTrailer() {
     Node.sectionTrailerDescription.innerText = movieTrailer.overview;
     Node.sectionTrailerRate.innerText = `${movieTrailer.vote_average.toFixed(1)} ⭐`
     //
-    Node.sectionTrailerVideo.addEventListener('click', () => {
+    Node.sectionTrailerVideo.onclick = () => {
         getMovieTrailer(movieTrailer.id, movieTrailer.media_type);
         Node.trailerPlayer.classList.remove('inactive');
-    })
+    };
+    Node.sectionTrailerContent.onclick = () => {
+        location.hash = `#movie=${movieTrailer.media_type}/${movieTrailer.id}`;
+    };
     //
     getCastSectionTrailer(movieTrailer.id, movieTrailer.media_type);
 }
@@ -317,7 +320,7 @@ async function getMoviesGenres() {
     const { data }= await api.get('/genre/movie/list')
     const genres = data.genres;
     //get a movie photo from a genre
-    getGenres(genres, '/discover/movie?include_adult=false&include_video=false&language=en-US&page=1&sort_by=popularity.desc&with_genres=')
+    getGenres(genres, '/discover/movie?include_adult=false&include_video=false&language=en-US&page=1&sort_by=popularity.desc&with_genres=', 'movies')
     } catch (err) {
         console.error(err)
     }
@@ -328,14 +331,13 @@ async function getSeriesGenres() {
     const { data }= await api.get('/genre/tv/list')
     const genres = data.genres;
     //get a movie photo from a genre
-    getGenres(genres, '/discover/tv?include_adult=false&include_null_first_air_dates=false&language=en-US&page=1&sort_by=popularity.desc&with_genres=')
+    getGenres(genres, '/discover/tv?include_adult=false&include_null_first_air_dates=false&language=en-US&page=1&sort_by=popularity.desc&with_genres=', 'tv')
     } catch (err) {
         console.error(err)
     }
 }  
 async function getMoviesByCategory(genreId, {page = 1} = {}) {
     try {
-        console.log(page);
         const { data } = await api.get(`/discover/movie`,{
             params: {
                 include_adult: false,
@@ -347,7 +349,6 @@ async function getMoviesByCategory(genreId, {page = 1} = {}) {
             }
         });
         const movies = data.results;
-        console.log(data);
         appendMovies(Node.trendingMoviesArticle, movies, {clean: page == 1});
         return data.total_pages
     } catch (err) {
@@ -382,8 +383,6 @@ async function getMoviesAndSeriesBySearch(query, {page = 1}={}) {
                 page: page
             }
         });
-        console.log(data.total_pages);
-        console.log(data);
         const multiResults = data.results;
         const multiResultsCleaned = multiResults.filter(element => element.media_type !== 'person');
         appendMovies(Node.trendingMoviesArticle, multiResultsCleaned, {clean: page == 1});
@@ -426,11 +425,40 @@ function renderMovieDetail(movie) {
 
     Node.filmDetailScore.innerText = '⭐' + movie.vote_average.toFixed(1);
 
-    Node.filmDetailDuration.innerText = movie.runtime; //! PENDIENTE
-    Node.filmDetailRelease.innerText = movie.release_date; //! PENDIENTE
-    Node.filmDetailCategories.innerText = movie.genres.map(genre => genre.name).join(' - '); //!PENDIENTE - add click event to each genre
+    Node.filmDetailDuration.innerText = formatRuntime(movie.runtime);
+    Node.filmDetailRelease.innerText = formatDate(movie.release_date);
+    renderDetailCategories(movie.genres, 'movies');
 
     Node.filmDetailDescription.innerText = movie.overview;
+}
+function formatRuntime(minutes) {
+    if (!minutes) return '';
+    const hours = Math.floor(minutes / 60);
+    const mins = minutes % 60;
+    if (hours === 0) return `${mins}min`;
+    return mins === 0 ? `${hours}h` : `${hours}h ${mins}min`;
+}
+function formatDate(dateString) {
+    if (!dateString) return '';
+    const date = new Date(`${dateString}T00:00:00`);
+    return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+}
+function renderDetailCategories(genres, mediaType) {
+    while (Node.filmDetailCategories.firstChild) {
+        Node.filmDetailCategories.removeChild(Node.filmDetailCategories.firstChild);
+    }
+    genres.forEach((genre, index) => {
+        const genreLink = document.createElement('span');
+        genreLink.classList.add('filmDetail__genre');
+        genreLink.innerText = genre.name;
+        genreLink.addEventListener('click', () => {
+            location.hash = `#category=${mediaType}/${genre.id}/${encodeURIComponent(genre.name)}`;
+        });
+        Node.filmDetailCategories.appendChild(genreLink);
+        if (index < genres.length - 1) {
+            Node.filmDetailCategories.appendChild(document.createTextNode(' - '));
+        }
+    });
 }
 
 function getDetailImageSize(movie) {
@@ -461,9 +489,9 @@ function renderSeriesDetail(serie) {
 
     Node.filmDetailScore.innerText = '⭐' + serie.vote_average.toFixed(1);
     const season = serie.number_of_seasons < 2 ? 'SEASON' : 'SEASONS'
-    Node.filmDetailDuration.innerText = serie.number_of_seasons +' '+ season; //! PENDIENTE
-    Node.filmDetailRelease.innerText = serie.first_air_date; //! PENDIENTE
-    Node.filmDetailCategories.innerText = serie.genres.map(genre => genre.name).join(' - '); //!PENDIENTE - add click event to each genre
+    Node.filmDetailDuration.innerText = serie.number_of_seasons +' '+ season;
+    Node.filmDetailRelease.innerText = formatDate(serie.first_air_date);
+    renderDetailCategories(serie.genres, 'tv');
 
     Node.filmDetailDescription.innerText = serie.overview;
 }

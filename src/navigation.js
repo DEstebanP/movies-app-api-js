@@ -5,6 +5,18 @@ import * as Node from "./nodes.js";
 window.addEventListener('DOMContentLoaded', navigator, false);
 window.addEventListener('hashchange', navigator, false);
 Node.headerLogo.addEventListener('click', () => location.hash = "#home");
+
+// Hide header when scrolling down, show it back when scrolling up
+let lastScrollY = window.scrollY;
+window.addEventListener('scroll', () => {
+    const currentScrollY = window.scrollY;
+    if (currentScrollY > lastScrollY && currentScrollY > 100) {
+        Node.header.classList.add('header--hidden');
+    } else {
+        Node.header.classList.remove('header--hidden');
+    }
+    lastScrollY = currentScrollY;
+}, {passive: true});
 // Track in-app navigations: in a hash-based SPA document.referrer never changes,
 // so we count hashchange events to know if there is somewhere to go back to.
 let internalNavigations = 0;
@@ -20,11 +32,11 @@ Node.arrowBack.forEach(arrow => {
         Node.searchInputExplore.value = '';
     });
 })
-Node.trendingBtn.addEventListener('click', () => location.hash = "#trends")
-Node.searchBtn.addEventListener('click', () => {
-    location.hash ="#search=" + Node.searchInputExplore.value;
+Node.trendingBtn.forEach(btn => btn.addEventListener('click', () => location.hash = "#trends"))
+Node.searchFormExplore.addEventListener('submit', (e) => {
+    e.preventDefault();
+    location.hash = "#search=" + Node.searchInputExplore.value;
 });
-Node.trendsBtn.addEventListener('click', () => location.hash = '#trends');
 // X from trailer player
 Node.trailerIcon.addEventListener('click', () => {
     Node.trailerPlayer.classList.add('inactive');
@@ -106,7 +118,6 @@ function smoothScroll() {
     }
 };
 function navigator() {
-    console.log('hola');
     infiniteScrollPage = 1;
     smoothScroll();
     if (location.hash.startsWith('#trends')) {
@@ -126,7 +137,6 @@ function navigator() {
 
 
 function homePage() {
-    console.log('Home!!');
 
     Node.sectionImg.classList.remove('inactive');
     Node.sectionTrending.classList.remove('inactive');
@@ -135,7 +145,7 @@ function homePage() {
     Node.sectionExplore.classList.remove('inactive');
     Node.trendingFilmList.classList.remove('section-trending__filmList--categories');
     Node.trendingTitle.classList.remove('inactive');
-    Node.trendingBtn.classList.remove('inactive');
+    Node.trendingBtn.forEach(btn => btn.classList.remove('inactive'));
 
     Node.searchResultsHeader.classList.add('inactive');
     Node.sectionCategories.classList.add('inactive');
@@ -152,7 +162,6 @@ function homePage() {
 }
 
 function categoryPage() {
-    console.log('categories!!');
     Node.sectionImg.classList.add('inactive');
     Node.sectionTrailer.classList.add('inactive');
     Node.sectionPopular.classList.add('inactive');
@@ -160,7 +169,7 @@ function categoryPage() {
     Node.sectionCategories.classList.add('inactive');
     Node.sectionFilmDetail.classList.add('inactive');
     Node.exploreBtn.classList.add('inactive');
-    Node.trendingBtn.classList.add('inactive');
+    Node.trendingBtn.forEach(btn => btn.classList.add('inactive'));
     Node.trailerPlayer.classList.add('inactive');
 
     Node.searchResultsHeader.classList.remove('inactive');
@@ -197,7 +206,7 @@ function searchPage() {
     Node.sectionCategories.classList.add('inactive');
     Node.sectionFilmDetail.classList.add('inactive');
     Node.exploreBtn.classList.add('inactive');
-    Node.trendingBtn.classList.add('inactive');
+    Node.trendingBtn.forEach(btn => btn.classList.add('inactive'));
     Node.trailerPlayer.classList.add('inactive');
 
     Node.searchResultsHeader.classList.remove('inactive');
@@ -205,7 +214,6 @@ function searchPage() {
     Node.exploreTitle.classList.remove('inactive');
     Node.exploreSubtitle.classList.remove('inactive');
     Node.infiniteScrollRef.classList.remove('inactive');
-    Node.exploreSubtitle.innerText = `Results for Stranger`
 
     Node.sectionTrending.classList.remove('inactive');
     Node.trendingFilmList.classList.add('section-trending__filmList--categories');
@@ -215,7 +223,6 @@ function searchPage() {
 
     const [_, search] = location.hash.split('=');
     const query = decodeURI(search).replace(new RegExp(" ", "g"), "+");
-    console.log(query);
     Node.exploreSubtitle.innerText = `Results for ${decodeURI(search)}`;
     maxPages = getMoviesAndSeriesBySearch(query)
 
@@ -223,7 +230,6 @@ function searchPage() {
 }
 
 function movieDetailsPage() {
-    console.log('Movie!!');
     Node.sectionImg.classList.add('inactive');
     Node.searchResultsHeader.classList.add('inactive');
     Node.sectionTrending.classList.add('inactive');
@@ -273,7 +279,6 @@ function explorePage() {
 }
 
 function trendsPage() {
-    console.log('TRENDS!!');
     Node.exploreBtn.classList.remove('inactive');
     Node.sectionImg.classList.add('inactive');
     Node.sectionTrailer.classList.add('inactive');
@@ -292,7 +297,7 @@ function trendsPage() {
     Node.sectionTrending.classList.remove('inactive');
     Node.trendingFilmList.classList.add('section-trending__filmList--categories');
     Node.trendingTitle.classList.remove('inactive');
-    Node.trendingBtn.classList.add('inactive');
+    Node.trendingBtn.forEach(btn => btn.classList.add('inactive'));
     Node.trailerPlayer.classList.add('inactive');
     Node.header.style.backgroundColor = '#090911';
     Node.movieDetailImg.style.backgroundImage = '';
